@@ -2,8 +2,8 @@ name: 지치 블로그 매일 아침 무인 자동 포스팅
 
 on:
   schedule:
-    # UTC 00:00 = 한국 시간(KST) 매일 아침 09:00 정각!
-    - cron: '0 0 * * *'
+    # UTC 23:43 = 한국 시간(KST) 매일 아침 08:43 (UTC 00:00 정각 피크 지연 회피)
+    - cron: '43 23 * * *'
   # GitHub 사이트에서 사장님이 원하실 때 언제든 '수동 실행'도 가능하도록 설정
   workflow_dispatch:
   # 코부장이 [run-now] 커밋 태그로 원격 즉시 출격을 트리거할 수 있도록 지원
@@ -31,6 +31,7 @@ jobs:
     needs: syntax-guard
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-now]')
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: 1. 코드 체크아웃
         uses: actions/checkout@v4
@@ -40,12 +41,28 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 3. 필수 패키지 및 한국어 글꼴 설치
+      - name: 3. 필수 패키지 및 한국어 글꼴 설치 (경량화 + 3회 자동 재시도)
         run: |
-          sudo apt-get update && sudo apt-get install -y fonts-nanum fonts-noto-cjk
-          python -m pip install --upgrade pip
-          pip install requests beautifulsoup4 pillow playwright schedule python-dotenv
-          python -m playwright install --with-deps chromium
+          retry() {
+            local n=1 max=3 delay=10
+            while true; do
+              "$@" && break || {
+                if [[ $n -lt $max ]]; then
+                  echo "⚠️ 실패 ($n/$max) - ${delay}초 후 재시도: $*"
+                  ((n++))
+                  sleep $delay
+                else
+                  echo "❌ 최종 실패 ($max회 시도): $*"
+                  return 1
+                fi
+              }
+            done
+          }
+
+          retry bash -c "sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-nanum"
+          retry python -m pip install --upgrade pip
+          retry pip install requests beautifulsoup4 pillow playwright schedule python-dotenv
+          retry python -m playwright install --with-deps chromium
 
       - name: 4. 09:00 KST 지치 블로그 순차 자동 발행 가동
         env:
