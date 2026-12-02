@@ -22,11 +22,27 @@ def clean_topic_title(topic: str) -> str:
     words = [w.strip() for w in cleaned.split() if w.strip()]
     if not words:
         return "AI 신기술"
-        
-    # 끝에 붙은 조사(도, 는, 은, 가, 이, 의, 를, 을, 로, 에서) 제거
+
+    en_stopwords = {
+        "you", "can", "now", "use", "how", "to", "the", "a", "an", "is", "are", "was", "were",
+        "be", "in", "on", "of", "for", "with", "by", "from", "at", "as", "your", "our", "their",
+        "its", "why", "what", "when", "where", "who", "will", "has", "have", "had", "this", "that",
+        "these", "those", "new", "says", "said", "over", "after", "into", "about", "more", "than",
+        "just", "gets", "makes", "takes", "wants", "could", "would", "should", "may", "might", "talking"
+    }
+    ko_particles_standalone = {"의", "에", "을", "를", "은", "는", "이", "가", "와", "과", "로", "도"}
+
+    filtered_words = [
+        w for w in words
+        if w.lower() not in en_stopwords and w not in ko_particles_standalone
+    ]
+    if filtered_words:
+        words = filtered_words
+
+    # 끝에 붙은 조사(에게서, 에서도, 으로서, 으로써, 에도, 에서, 으로, 까지, 부터, 과는, 와의, 에게, 도, 는, 은, 가, 이, 의, 를, 을, 로, 에) 제거
     cleaned_words = []
     for w in words[:3]:
-        w_cleaned = re.sub(r'(에도|에서|으로|까지|부터|과는|와의|도|는|은|가|이|의|를|을|로)$', '', w)
+        w_cleaned = re.sub(r'(에게서|에서도|으로서|으로써|에도|에서|으로|까지|부터|과는|와의|에게|도|는|은|가|이|의|를|을|로|에)$', '', w)
         cleaned_words.append(w_cleaned if len(w_cleaned) >= 2 else w)
 
     selected = []

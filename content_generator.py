@@ -445,7 +445,7 @@ def generate_article_with_ai(topic: str, url: str, article_index: int = 1) -> di
 
     if parsed and parsed.get("sections") and isinstance(parsed.get("sections"), list):
         clean_title = clean_ai_artifacts(parsed.get("title", sample_title))
-        if len(clean_title) > 30 or not clean_title:
+        if len(clean_title) > 42 or not clean_title:
             clean_title = sample_title
 
         hook_lines = [clean_ai_artifacts(x) for x in (parsed.get("hook_lines") or []) if x]

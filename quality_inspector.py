@@ -51,10 +51,14 @@ def validate_webtoon_golden_rules(title: str, text: str) -> tuple:
     if "blog.naver.com/jcjung1401/" not in text:
         issues.append("❌ [참고 블로그 링크 누락] 글 하단 이전 연계 포스팅 URL(blog.naver.com/jcjung1401/...)이 누락되었습니다!")
         
-    # 3. 친누나표 4대 블록 검사
-    for block_name in ["제품명", "핵심 플레이버", "특징 및 식감", "Tasty Tip!"]:
+    # 3. 친누나표 팩트 체크 & Tasty Tip! 블록 및 Bold+줄바꿈 양식 검사
+    for block_name in ["제품명", "가격", "매장", "핵심 플레이버", "특징 및 식감", "Tasty Tip!"]:
         if block_name not in text:
-            issues.append(f"❌ [친누나 4대 블록 누락] '{block_name}' 블록이 본문에 없습니다!")
+            issues.append(f"❌ [친누나 팩트 블록 누락] '{block_name}' 블록이 본문에 없습니다!")
+        elif re.search(rf'(?:^|\n)\s*{re.escape(block_name)}\s*:', text):
+            issues.append(f"❌ [양식 오류] '{block_name} :' 콜론(:) 형태 금지! '**{block_name}**\\n내용' (Bold + 엔터) 양식을 준수하세요.")
+        elif f"**{block_name}**\n" not in text:
+            issues.append(f"❌ [양식 오류] '**{block_name}**' 라벨을 Bold 처리 후 줄바꿈(엔터)하여 아래에 내용을 작성하세요.")
 
     if issues:
         return False, " | ".join(issues)
@@ -142,9 +146,9 @@ def validate_and_repair_article_pre_publish(
     clean_t = constants.clean_topic_title(topic)
     cheat_titles = constants.generate_cheat_title_templates(clean_t)
 
-    # 1. 제목 검사: 판에 박힌 패턴/낚시성 문구("직접 써보니", "충격 반전") 감지 또는 28자 초과/미달 시 자동 수리
+    # 1. 제목 검사: 판에 박힌 패턴/낚시성 문구("직접 써보니", "충격 반전") 감지 또는 42자 초과/10자 미달 시 자동 수리
     is_stale_title = any(sp in repaired_title for sp in STALE_TITLE_PATTERNS)
-    is_length_bad = len(repaired_title) > 28 or len(repaired_title) < 14
+    is_length_bad = len(repaired_title) > 42 or len(repaired_title) < 10
     if is_stale_title or is_length_bad:
         repaired_title = cheat_titles[article_index % len(cheat_titles)]
         repairs_done.append(f"제목 불량 수리 (낚시성 문구/길이이상 -> '{repaired_title}')")
